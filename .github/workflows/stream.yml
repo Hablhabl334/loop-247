@@ -1,0 +1,45 @@
+name: live-segment
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+concurrency:
+  group: live-segment
+  cancel-in-progress: false
+
+jobs:
+  air:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v4
+
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Fetch the video from the assets release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download assets --pattern 'part-*' --dir .
+          cat part-* > video.mp4
+          ls -la video.mp4
+
+      - name: Air one segment
+        env:
+          YOUTUBE_STREAM_KEY: ${{ secrets.YOUTUBE_STREAM_KEY }}
+        run: bash scripts/stream.sh
+
+      - name: Hand over to the next segment
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sleep 60
+          gh workflow run stream.yml
