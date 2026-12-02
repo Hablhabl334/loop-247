@@ -26,9 +26,9 @@ CAP="${SEGMENT_SECONDS:-7200}"
 # ---- sanity gate ----------------------------------------------------------
 # A wrong or truncated download must never reach the air, so the
 # file's size and length are checked before a single frame is sent.
-MIN_BYTES="${MIN_BYTES:-150000000}"
-DUR_MIN="${DUR_MIN:-3000}"
-DUR_MAX="${DUR_MAX:-3600}"
+MIN_BYTES="${MIN_BYTES:-10000000}"
+DUR_MIN="${DUR_MIN:-600}"
+DUR_MAX="${DUR_MAX:-800}"
 
 SIZE="$(stat -c %s "$VIDEO")"
 [ "$SIZE" -ge "$MIN_BYTES" ] || fail "video too small: ${SIZE} bytes (want >= ${MIN_BYTES})"
@@ -50,7 +50,7 @@ while [ "$(date +%s)" -lt "$DEADLINE" ]; do
   echo "connecting (segment time left: ${LEFT}s)"
   ffmpeg -hide_banner -loglevel warning \
     -re -stream_loop -1 -i "$VIDEO" \
-    -vf "scale=1080:1920:flags=lanczos,fps=30,format=yuv420p" \
+    -vf "crop=608:1080,scale=1080:1920:flags=lanczos,fps=30,format=yuv420p" \
     -c:v libx264 -preset veryfast -b:v 6000k -maxrate 6000k -bufsize 12000k \
     -g 60 -keyint_min 60 -sc_threshold 0 \
     -c:a aac -b:a 128k -ar 44100 \
